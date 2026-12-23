@@ -1682,6 +1682,7 @@ export default function PackPerfect() {
   const [selectedDayIdx, setSelectedDayIdx] = useState(null)
   const [premiumSelectedDay, setPremiumSelectedDay] = useState(null) // { legIdx, dayIdx }
   const [showFullscreenAd, setShowFullscreenAd] = useState(false)
+  const adsEnabled = false // ads are built but switched off
   const [weatherAdjustedList, setWeatherAdjustedList] = useState(false)
   const [premiumMode, setPremiumMode] = useState(false)
   const [customItemWeight, setCustomItemWeight] = useState('0.5')
@@ -1707,12 +1708,6 @@ export default function PackPerfect() {
   const [useFallbackChat, setUseFallbackChat] = useState(false)
   const premiumChatEndRef = useRef(null)
   const [heroVisible, setHeroVisible] = useState(false)
-  const [statCounts, setStatCounts] = useState({ trips: 0, destinations: 0, items: 0, time: 0 })
-  const [activeStatIdx, setActiveStatIdx] = useState(null)
-  const [prevStatIdx, setPrevStatIdx] = useState(null)
-  const [closingStatIdx, setClosingStatIdx] = useState(null)
-  const statTransitionRef = useRef(null)
-  const closingRef = useRef(null)
   const heroRef = useRef(null)
   const kjPosRef = useRef({ x: 200, y: 200 })
   const kjVelRef = useRef({ vx: 4.5, vy: 3.2 })
@@ -1758,21 +1753,6 @@ export default function PackPerfect() {
   const [scratState, setScratState] = useState({ sx: -200, sy: 80, ax: 120, ay: 80, flip: false })
   const [iaSplit, setIaSplit] = useState(false)
 
-  const handleStatClick = (idx) => {
-    if (statTransitionRef.current) clearTimeout(statTransitionRef.current)
-    if (closingRef.current) clearTimeout(closingRef.current)
-    const closing = activeStatIdx === idx
-    if (activeStatIdx !== null) {
-      setPrevStatIdx(activeStatIdx)
-      statTransitionRef.current = setTimeout(() => setPrevStatIdx(null), 1100)
-    }
-    if (closing) {
-      setClosingStatIdx(activeStatIdx)
-      closingRef.current = setTimeout(() => setClosingStatIdx(null), 1050)
-    }
-    setActiveStatIdx(closing ? null : idx)
-  }
-
   useEffect(() => {
     try {
       const l = localStorage.getItem('pp_lists'); if (l) setSavedLists(JSON.parse(l))
@@ -1797,28 +1777,6 @@ export default function PackPerfect() {
     const timer = setTimeout(() => setHeroVisible(true), 80)
     return () => clearTimeout(timer)
   }, [])
-
-  useEffect(() => {
-    if (!heroVisible) return
-    const targets = { trips: Math.round(DESTINATIONS.length * 8 * 28 / 100) * 100, destinations: Math.floor(DESTINATIONS.length / 10) * 10, items: 47, time: 8 }
-    const duration = 3400
-    const steps = 90
-    const interval = duration / steps
-    let step = 0
-    const t = setInterval(() => {
-      step++
-      const p = Math.min(step / steps, 1)
-      const ease = 1 - Math.pow(1 - p, 3)
-      setStatCounts({
-        trips: Math.round(targets.trips * ease),
-        destinations: Math.round(targets.destinations * ease),
-        items: Math.round(targets.items * ease),
-        time: Math.round(targets.time * ease),
-      })
-      if (step >= steps) clearInterval(t)
-    }, interval)
-    return () => clearInterval(t)
-  }, [heroVisible])
 
   const kingJulienMode = /king julien.*madagascar/i.test(destination)
   const interstellarMode = /miller.{0,5}planet/i.test(destination)
@@ -2383,7 +2341,12 @@ export default function PackPerfect() {
     setListGenerated(false)
     setListLoading(true)
     setVisualAidReady(false)
-    setShowFullscreenAd(true)
+    if (adsEnabled) {
+      setShowFullscreenAd(true)
+    } else {
+      if (listTimerRef.current) clearTimeout(listTimerRef.current)
+      listTimerRef.current = setTimeout(() => { setListLoading(false); setListGenerated(true) }, 900)
+    }
     fetchWeather(dest, resolvedStart, resolvedEnd)
     setTimeout(() => {
       setVisualAidReady(true)
@@ -2667,26 +2630,6 @@ export default function PackPerfect() {
     .shirt-right   { transform-origin:left center;  animation:rightSleeveOpen 0.52s 1.40s cubic-bezier(0.22,1,0.36,1) both; }
     .shirt-crease  { animation:creaseFade 1.6s 0.72s both; }
     .shirt-text-in { animation:shirtTextIn 0.45s 1.65s both; }
-    .hero-fade-1 { animation:fadeUp 0.7s 0.05s cubic-bezier(0.22,1,0.36,1) both }
-    .hero-fade-2 { animation:fadeUp 0.7s 0.18s cubic-bezier(0.22,1,0.36,1) both }
-    .hero-fade-3 { animation:fadeUp 0.7s 0.30s cubic-bezier(0.22,1,0.36,1) both }
-    .hero-fade-4 { animation:fadeUp 0.7s 0.42s cubic-bezier(0.22,1,0.36,1) both }
-    .hero-fade-5 { animation:fadeUp 0.7s 0.54s cubic-bezier(0.22,1,0.36,1) both }
-    .suitcase-card-0 { animation:statPop 0.55s 0.32s cubic-bezier(0.22,1,0.36,1) both }
-    .suitcase-card-1 { animation:statPop 0.55s 0.42s cubic-bezier(0.22,1,0.36,1) both }
-    .suitcase-card-2 { animation:statPop 0.55s 0.52s cubic-bezier(0.22,1,0.36,1) both }
-    .suitcase-card-3 { animation:statPop 0.55s 0.62s cubic-bezier(0.22,1,0.36,1) both }
-    .suitcase-wrap { transition:filter 220ms ease }
-    .suitcase-wrap:hover { filter:drop-shadow(0 8px 20px rgba(37,99,235,0.22)) }
-    .hero-badge { animation:badgePulse 2.4s ease-in-out infinite }
-    .hero-dot { animation:float 2s ease-in-out infinite }
-    .hero-pill-0 { animation:pillSlide 0.5s 0.44s both }
-    .hero-pill-1 { animation:pillSlide 0.5s 0.52s both }
-    .hero-pill-2 { animation:pillSlide 0.5s 0.60s both }
-    .hero-pill-3 { animation:pillSlide 0.5s 0.68s both }
-    .hero-pill-4 { animation:pillSlide 0.5s 0.76s both }
-    .hero-orb-1 { animation:floatOrb 7s ease-in-out infinite }
-    .hero-orb-2 { animation:floatOrb2 9s ease-in-out infinite }
     .spinner { display:inline-block; width:18px; height:18px; border:2.5px solid rgba(37,99,235,0.18); border-top-color:#2563eb; border-radius:50%; animation:spin 0.7s linear infinite; }
     .dot-pulse span { display:inline-block; width:7px; height:7px; border-radius:50%; background:#2563eb; margin:0 2px; }
     .dot-pulse span:nth-child(1){animation:pulse-dot 1.2s ease-in-out 0s infinite}
@@ -2819,6 +2762,32 @@ export default function PackPerfect() {
       .pp-header { border-bottom: 2px solid #22cc22 !important; }
       body { background: #030d03 !important; }
     ` : ''}
+    .lp { background:#a8c4cb; color:#10222a; overflow:hidden; }
+    .lp-inner { max-width:1200px; min-height:calc(100vh - 56px - 72px); margin:0 auto; padding:32px 40px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); align-items:center; gap:24px; }
+    .lp-title { font-size:clamp(40px, 5.2vw, 74px); font-weight:600; line-height:1.02; letter-spacing:-0.045em; text-wrap:balance; }
+    .lp-sub { font-size:18px; line-height:1.6; max-width:430px; margin-top:22px; color:#1d3a44; }
+    .lp-actions { display:flex; align-items:center; flex-wrap:wrap; gap:18px; margin-top:32px; }
+    .lp-cta { background:#b4500f; color:#fff; border:none; border-radius:999px; padding:17px 38px; font-size:16px; font-weight:600; cursor:pointer; box-shadow:0 10px 24px rgba(110,45,5,0.28); transition:transform 160ms ease; }
+    .lp-cta:hover { transform:translateY(-2px); }
+    .lp-cta:focus-visible { outline:3px solid #10222a; outline-offset:3px; }
+    .lp-facts { display:flex; flex-wrap:wrap; gap:8px 24px; list-style:none; margin-top:44px; padding-top:18px; border-top:1px solid rgba(16,34,42,0.2); font-size:13px; font-weight:500; }
+    .lp-stage { position:relative; justify-self:center; width:100%; max-width:min(640px, calc((100vh - 190px) * 0.98)); }
+    .lp-photo { display:block; width:100%; height:auto; }
+    .lp-tag { position:absolute; right:4%; top:44%; background:#fbf7ee; border-radius:6px 14px 14px 6px; padding:12px 18px 12px 30px; font-size:12px; box-shadow:0 12px 28px rgba(16,34,42,0.22); transform:rotate(5deg); }
+    .lp-tag::before { content:''; position:absolute; left:11px; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%; background:#a8c4cb; }
+    .lp-tag strong { display:block; font-size:22px; line-height:1.1; letter-spacing:-0.03em; }
+    .lp-in { animation:fadeUp 0.7s cubic-bezier(0.22,1,0.36,1) both; }
+    .lp-d1 { animation-delay:0.1s } .lp-d2 { animation-delay:0.2s } .lp-d3 { animation-delay:0.3s }
+    @media (max-width:820px) {
+      .lp-inner { grid-template-columns:1fr; min-height:0; padding:28px 20px 24px; gap:8px; }
+      .lp-title { font-size:clamp(38px, 11vw, 62px); }
+      .lp-sub { font-size:16px; margin-top:16px; }
+      .lp-actions { margin-top:22px; }
+      .lp-facts { display:none; }
+      .lp-stage { max-width:460px; }
+      .lp-tag { top:auto; bottom:4%; }
+    }
+    @media (prefers-reduced-motion:reduce) { .lp-in { animation:none } }
     @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition-duration:0.01ms !important; animation-duration:0.01ms !important } }
     @media (max-width:640px) {
       .pp-header { flex-wrap:wrap; height:auto !important; padding:10px 14px !important; gap:6px; }
@@ -2827,7 +2796,6 @@ export default function PackPerfect() {
       .pp-main { padding:14px 12px !important; }
       .pp-grid-2 { grid-template-columns:1fr !important; }
       .pp-tips-grid { grid-template-columns:1fr !important; }
-      .hero-stats { grid-template-columns:repeat(2, 1fr) !important; }
       .pp-chat-messages { min-height:260px !important; max-height:320px !important; }
     }
     @keyframes toastSlideIn { from{opacity:0;transform:translateY(-110%)} to{opacity:1;transform:translateY(0)} }
@@ -3715,7 +3683,7 @@ export default function PackPerfect() {
       </>)}
 
       {/* FULLSCREEN AD */}
-      {showFullscreenAd && (
+      {adsEnabled && showFullscreenAd && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.7)', zIndex:999, display:'flex', alignItems:'center', justifyContent:'center', padding:'20px' }}>
           <div style={{ position:'relative', background: dark ? '#0d1625' : '#ffffff', border:`2px solid ${t.border}`, borderRadius:'16px', width:'100%', maxWidth:'560px', aspectRatio:'16/9', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:'10px' }}>
             <button onClick={() => { setShowFullscreenAd(false); if (listTimerRef.current) clearTimeout(listTimerRef.current); listTimerRef.current = setTimeout(() => { setListLoading(false); setListGenerated(true) }, 3000) }} style={{ position:'absolute', top:'12px', right:'12px', background: dark ? '#1a2d4a' : '#e5e7eb', border:'none', borderRadius:'50%', width:'32px', height:'32px', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'16px', color:t.text, lineHeight:1 }}>✕</button>
@@ -3907,6 +3875,34 @@ export default function PackPerfect() {
         </div>
       </div>
 
+      {/* ── LANDING (first screen, until a list is generated) ── */}
+      {activeTab === 'Packing List' && !premiumMode && !listGenerated && !listLoading && heroVisible && (
+        <section ref={heroRef} className="lp" style={dark ? { filter:'brightness(0.86)' } : undefined}>
+          <div className="lp-inner">
+            <div className="lp-copy">
+              <h1 className="lp-title lp-in">Never forget what matters.</h1>
+              <p className="lp-sub lp-in lp-d1">Tell us where you're going and when. You get a packing list built for the trip, the weather and your bag.</p>
+              <div className="lp-actions lp-in lp-d2">
+                <button className="lp-cta" onClick={() => {
+                  const input = destRef.current?.querySelector('input')
+                  input?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center' })
+                  input?.focus({ preventScroll:true })
+                }}>Plan my trip</button>
+              </div>
+              <ul className="lp-facts lp-in lp-d3">
+                <li>Live weather</li>
+                <li>Weight tracking</li>
+                <li>Carry-on and checked bags</li>
+              </ul>
+            </div>
+            <div className="lp-stage lp-in lp-d1">
+              <img className="lp-photo" src="/hero-suitcase.webp" alt="An open suitcase with folded clothes, shoes, a sun hat and toiletries laid out above it" width="880" height="900" />
+              <div className="lp-tag"><strong>{DESTINATIONS.length.toLocaleString()}</strong> destinations</div>
+            </div>
+          </div>
+        </section>
+      )}
+
       <div className="pp-main" style={{ maxWidth:'860px', margin:'0 auto', padding:'24px 20px' }}>
 
         {/* ── PACKING LIST ── */}
@@ -3926,220 +3922,6 @@ export default function PackPerfect() {
                   background: premiumMode ? 'rgba(202,138,4,0.15)' : 'transparent',
                   color: premiumMode ? '#ca8a04' : t.textMuted, fontFamily:"'Sora',sans-serif",
                 }}>✦ Multi-Location</button>
-              </div>
-            )}
-
-            {/* ── HERO SECTION (shown before list is generated, single trip only) ── */}
-            {!premiumMode && !listGenerated && !listLoading && heroVisible && (
-              <div ref={heroRef} style={{ marginBottom:'28px' }}>
-
-                {/* Main headline + floating orbs */}
-                <div className="hero-fade-1" style={{ textAlign:'center', padding:'44px 16px 30px', position:'relative', overflow:'hidden' }}>
-                  {/* Background orbs */}
-                  <div className="hero-orb-1" style={{ position:'absolute', top:'-20px', left:'8%', width:'180px', height:'180px', borderRadius:'50%', background: dark ? 'radial-gradient(circle, rgba(37,99,235,0.12) 0%, transparent 70%)' : 'radial-gradient(circle, rgba(37,99,235,0.09) 0%, transparent 70%)', pointerEvents:'none' }} />
-                  <div className="hero-orb-2" style={{ position:'absolute', bottom:'-30px', right:'6%', width:'220px', height:'220px', borderRadius:'50%', background: dark ? 'radial-gradient(circle, rgba(124,58,237,0.10) 0%, transparent 70%)' : 'radial-gradient(circle, rgba(124,58,237,0.07) 0%, transparent 70%)', pointerEvents:'none' }} />
-
-                  <div className="hero-badge" style={{ display:'inline-flex', alignItems:'center', gap:'8px', background:t.accentDim, border:`1px solid ${dark ? 'rgba(37,99,235,0.3)' : 'rgba(37,99,235,0.2)'}`, borderRadius:'999px', padding:'5px 18px', marginBottom:'22px' }}>
-                    <span className="hero-dot" style={{ width:'7px', height:'7px', borderRadius:'50%', background:'#2563eb', display:'inline-block' }} />
-                    <span style={{ fontSize:'12px', fontWeight:'600', color:t.accent, letterSpacing:'0.07em', textTransform:'uppercase' }}>Smart Packing, Every Trip</span>
-                  </div>
-
-                  <h1 style={{ fontSize:'clamp(26px, 5.5vw, 44px)', fontWeight:'600', color:t.text, lineHeight:'1.15', letterSpacing:'-0.025em', marginBottom:'16px' }}>
-                    Never forget what matters.<br />
-                    <span style={{ background:'linear-gradient(135deg, #2563eb 0%, #1d4ed8 45%, #3b82f6 100%)', backgroundSize:'200% auto', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent', backgroundClip:'text', animation:'gradientShift 3.5s ease infinite' }}>Pack smarter, travel easier.</span>
-                  </h1>
-                  <p className="hero-fade-2" style={{ fontSize:'15px', color:t.textMuted, maxWidth:'500px', margin:'0 auto', lineHeight:'1.7' }}>
-                    PackPerfect builds personalized packing lists based on your destination, trip type, and real-time weather — so you land prepared, not overpacked.
-                  </p>
-                </div>
-
-                {/* Stats row */}
-                {(() => {
-                  const STAT_INFO = [
-                    { value: statCounts.trips.toLocaleString(), suffix:'+', label:'Trips to Pack',  icon:'✈️', color:'#2563eb', cls:'suitcase-card-0',
-                      explain:`${DESTINATIONS.length} destinations × 8 trip types × 28 possible durations — the total number of unique packing plans PackPerfect can generate for you.` },
-                    { value: statCounts.destinations,           suffix:'+', label:'Destinations',   icon:'🌍', color:'#2563eb', cls:'suitcase-card-1',
-                      explain:`PackPerfect covers ${DESTINATIONS.length} cities and regions worldwide, spanning every climate zone — from tropical beaches to arctic cities.` },
-                    { value: statCounts.items,                  suffix:' avg', label:'Items per List', icon:'🎒', color:'#0891b2', cls:'suitcase-card-2',
-                      explain:`The average item count across all trip types and lengths. A 3-day beach trip generates around 28 items; a 2-week adventure can reach 60+. We cap quantities so you're never overpacking.` },
-                    { value: statCounts.time,                   suffix:'x',  label:'Faster to Pack', icon:'⚡', color:'#059669', cls:'suitcase-card-3',
-                      explain:`From our user surveys, packing from scratch took most people around an hour of planning and second-guessing. With a PackPerfect list in hand, users reported being fully packed in under 10 minutes.` },
-                  ]
-                  const activeStat = activeStatIdx !== null ? STAT_INFO[activeStatIdx] : null
-
-                  // Renders one suitcase card body (used in both grid ghost and drop zone)
-                  const mkCard = (stat, _idx, lidOpen) => {
-                    const bc = lidOpen ? stat.color : t.border
-                    return <>
-                      <div style={{ position:'absolute', top:'2px', left:'50%', transform:'translateX(-50%)', width:'36%', height:'18px', border:`2.5px solid ${bc}`, borderBottom:'none', borderRadius:'8px 8px 0 0', background:t.bg, zIndex:2 }} />
-                      <div style={{ border:`2px solid ${bc}`, borderRadius:'12px', background:t.surface, overflow:'visible', boxShadow: lidOpen ? `0 0 0 3px ${stat.color}22, 0 12px 32px ${stat.color}30` : '0 2px 8px rgba(0,0,0,0.07)', position:'relative', perspective:'700px', perspectiveOrigin:'50% 30%' }}>
-                        {[{top:'9px',left:'8px'},{top:'9px',right:'8px'},{bottom:'9px',left:'8px'},{bottom:'9px',right:'8px'}].map((pos, ri) => (
-                          <div key={ri} style={{ position:'absolute', width:'7px', height:'7px', borderRadius:'50%', background:bc, zIndex:3, ...pos }} />
-                        ))}
-                        <div style={{ background: dark ? `linear-gradient(180deg,${stat.color}22 0%,${stat.color}0d 100%)` : `linear-gradient(180deg,${stat.color}16 0%,${stat.color}07 100%)`, borderRadius:'10px 10px 0 0', padding:'16px 10px 14px', textAlign:'center', transformOrigin:'0% 50%', transform: lidOpen ? 'perspective(500px) rotateY(165deg)' : 'perspective(500px) rotateY(0deg)', transition:'transform 0.64s cubic-bezier(0.4,0.15,0.15,1)', position:'relative', zIndex:2 }}>
-                          <div style={{ fontSize:'28px', lineHeight:1 }}>{stat.icon}</div>
-                          <div style={{ position:'absolute', bottom:0, left:'6%', right:'6%', height:'2px', background:`repeating-linear-gradient(90deg,${bc} 0,${bc} 5px,transparent 5px,transparent 10px)` }} />
-                          <div style={{ position:'absolute', bottom:'-5px', left:'50%', transform:'translateX(-50%)', width:'18px', height:'9px', background:t.surface, border:`2px solid ${bc}`, borderRadius:'3px', zIndex:4 }} />
-                        </div>
-                        <div style={{ padding:'14px 8px 16px', textAlign:'center', position:'relative', zIndex:1 }}>
-                          <div style={{ fontSize:'clamp(17px, 2.5vw, 23px)', fontWeight:'700', color:stat.color, letterSpacing:'-0.03em', lineHeight:1, fontVariantNumeric:'tabular-nums' }}>{stat.value}{stat.suffix}</div>
-                          <div style={{ fontSize:'10px', color:t.textMuted, marginTop:'5px', fontWeight:'600', textTransform:'uppercase', letterSpacing:'0.05em' }}>{stat.label}</div>
-                          <div style={{ fontSize:'9px', color: lidOpen ? stat.color : t.textDim, marginTop:'7px' }}>{lidOpen ? '▲ close' : '▼ open'}</div>
-                        </div>
-                      </div>
-                    </>
-                  }
-
-                  return (
-                    <>
-                      {/* ── Grid + drop zone wrapper (relative for person overlay) ── */}
-                      <div style={{ position:'relative' }}>
-                      {/* ── Main grid — active slot becomes invisible ghost ── */}
-                      <div className="hero-stats" style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'12px', marginBottom:'0' }}>
-                        {STAT_INFO.map((stat, idx) => {
-                          const isActive = activeStatIdx === idx || closingStatIdx === idx
-                          const dimmed = activeStatIdx !== null && activeStatIdx !== idx && closingStatIdx !== idx
-                          return (
-                            <div key={stat.label} className={`suitcase-wrap ${stat.cls}`}
-                              style={{ position:'relative', paddingTop:'20px', cursor: isActive ? 'default' : 'pointer', visibility: isActive ? 'hidden' : 'visible', transition:'opacity 300ms ease, transform 300ms ease', opacity: dimmed ? 0.42 : 1, transform: dimmed ? 'scale(0.96)' : 'scale(1)' }}
-                              onClick={() => { if (!isActive) handleStatClick(idx) }}>
-                              {mkCard(stat, idx, false)}
-                            </div>
-                          )
-                        })}
-                      </div>
-
-                      {/* ── Drop zone — sliding cards below the grid ── */}
-                      {(prevStatIdx !== null || activeStatIdx !== null || closingStatIdx !== null) && (
-                        <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'12px', marginTop:'10px' }}>
-                          {STAT_INFO.map((stat, idx) => {
-                            const isDropping = idx === activeStatIdx
-                            const isRising  = idx === closingStatIdx || (idx === prevStatIdx && prevStatIdx !== activeStatIdx)
-                            if (!isDropping && !isRising) return <div key={idx} />
-                            return (
-                              <div key={`dz-${idx}`} className={isDropping ? 'card-drop-in' : 'card-rise-out'}
-                                style={{ position:'relative', paddingTop:'20px', cursor:'pointer' }}
-                                onClick={() => handleStatClick(idx)}>
-                                {mkCard(stat, idx, isDropping)}
-                              </div>
-                            )
-                          })}
-                        </div>
-                      )}
-
-                      </div>{/* end relative wrapper */}
-
-                      {/* ── T-shirt: 3-panel unfold, full width below drop zone ── */}
-                      {activeStat && (() => {
-                        const C = activeStat.color
-                        const SHIRT = `M100,0 C85,0 52,12 28,42 C14,60 2,72 0,82 C4,96 28,118 60,132 L60,280 L240,280 L240,132 C272,118 296,96 300,82 C298,72 286,60 272,42 C248,12 215,0 200,0 C196,28 178,44 150,50 C122,44 104,28 100,0 Z`
-                        const COLLAR = `M102,1 C105,26 126,42 150,50 C174,42 195,26 198,1 C194,24 176,38 150,44 C124,38 106,24 102,1 Z`
-                        const gid = `sg${activeStatIdx}`
-                        return (
-                          <div key={activeStatIdx} style={{ position:'relative', marginTop:'6px', marginBottom:'24px' }}>
-                            {/* Connector line from dropped card column to shirt */}
-                            <div style={{ position:'absolute', top:0, left:`calc(${activeStatIdx} * (25% + 3px) + 12.5% - 6px)`, width:'2px', height:'8px', background:`linear-gradient(to bottom,${C}bb,transparent)` }} />
-                            <div style={{ maxWidth:'540px', margin:'8px auto 0', position:'relative', height:'330px' }}>
-
-                              {/* LEFT SLEEVE */}
-                              <div className="shirt-left" style={{ position:'absolute', left:0, top:0, width:'38%', height:'100%', overflow:'hidden' }}>
-                                <svg viewBox="0 0 114 280" style={{ width:'100%', height:'100%', display:'block' }} preserveAspectRatio="none">
-                                  <defs>
-                                    <linearGradient id={`${gid}L`} x1="100%" y1="0%" x2="0%" y2="100%">
-                                      <stop offset="0%" stopColor={C} stopOpacity={dark?0.2:0.13}/>
-                                      <stop offset="100%" stopColor={C} stopOpacity={dark?0.09:0.05}/>
-                                    </linearGradient>
-                                  </defs>
-                                  <path d={SHIRT} transform="translate(1.5,2)" fill={C} fillOpacity="0.07"/>
-                                  <path d={SHIRT} fill={`url(#${gid}L)`} stroke={C} strokeOpacity="0.4" strokeWidth="1.5" strokeLinejoin="round"/>
-                                  <path d="M3,80 C10,98 30,118 60,130" fill="none" stroke={C} strokeOpacity="0.4" strokeWidth="2" strokeLinecap="round"/>
-                                  <g className="shirt-crease">
-                                    <line x1="28" y1="44" x2="58" y2="130" stroke={C} strokeOpacity="0.22" strokeWidth="0.8" strokeDasharray="3 3.5"/>
-                                    <line x1="8" y1="90" x2="58" y2="172" stroke={C} strokeOpacity="0.14" strokeWidth="0.7" strokeDasharray="2 4"/>
-                                  </g>
-                                </svg>
-                              </div>
-
-                              {/* CENTER BODY */}
-                              <div className="shirt-center" style={{ position:'absolute', left:'29%', top:0, width:'42%', height:'100%', overflow:'hidden' }}>
-                                <svg viewBox="87 0 126 280" style={{ width:'100%', height:'100%', display:'block' }} preserveAspectRatio="none">
-                                  <defs>
-                                    <linearGradient id={`${gid}C`} x1="0%" y1="0%" x2="0%" y2="100%">
-                                      <stop offset="0%" stopColor={C} stopOpacity={dark?0.28:0.18}/>
-                                      <stop offset="55%" stopColor={C} stopOpacity={dark?0.15:0.09}/>
-                                      <stop offset="100%" stopColor={C} stopOpacity={dark?0.08:0.05}/>
-                                    </linearGradient>
-                                  </defs>
-                                  <path d={SHIRT} transform="translate(1.5,2)" fill={C} fillOpacity="0.07"/>
-                                  <path d={SHIRT} fill={`url(#${gid}C)`} stroke={C} strokeOpacity="0.4" strokeWidth="1.5" strokeLinejoin="round"/>
-                                  <path d={COLLAR} fill={dark?`${C}38`:`${C}26`} stroke={C} strokeOpacity="0.55" strokeWidth="1"/>
-                                  <g className="shirt-crease">
-                                    <line x1="150" y1="50" x2="150" y2="278" stroke={C} strokeOpacity="0.18" strokeWidth="0.8" strokeDasharray="3 3.5"/>
-                                    <line x1="100" y1="138" x2="200" y2="138" stroke={C} strokeOpacity="0.16" strokeWidth="0.7" strokeDasharray="2.5 4"/>
-                                    <line x1="100" y1="198" x2="200" y2="198" stroke={C} strokeOpacity="0.11" strokeWidth="0.7" strokeDasharray="2.5 4"/>
-                                  </g>
-                                </svg>
-                              </div>
-
-                              {/* RIGHT SLEEVE */}
-                              <div className="shirt-right" style={{ position:'absolute', right:0, top:0, width:'38%', height:'100%', overflow:'hidden' }}>
-                                <svg viewBox="186 0 114 280" style={{ width:'100%', height:'100%', display:'block' }} preserveAspectRatio="none">
-                                  <defs>
-                                    <linearGradient id={`${gid}R`} x1="0%" y1="0%" x2="100%" y2="100%">
-                                      <stop offset="0%" stopColor={C} stopOpacity={dark?0.2:0.13}/>
-                                      <stop offset="100%" stopColor={C} stopOpacity={dark?0.09:0.05}/>
-                                    </linearGradient>
-                                  </defs>
-                                  <path d={SHIRT} transform="translate(1.5,2)" fill={C} fillOpacity="0.07"/>
-                                  <path d={SHIRT} fill={`url(#${gid}R)`} stroke={C} strokeOpacity="0.4" strokeWidth="1.5" strokeLinejoin="round"/>
-                                  <path d="M297,80 C290,98 270,118 240,130" fill="none" stroke={C} strokeOpacity="0.4" strokeWidth="2" strokeLinecap="round"/>
-                                  <g className="shirt-crease">
-                                    <line x1="272" y1="44" x2="242" y2="130" stroke={C} strokeOpacity="0.22" strokeWidth="0.8" strokeDasharray="3 3.5"/>
-                                    <line x1="292" y1="90" x2="242" y2="172" stroke={C} strokeOpacity="0.14" strokeWidth="0.7" strokeDasharray="2 4"/>
-                                  </g>
-                                </svg>
-                              </div>
-
-                              {/* Text — centered in shirt body (body starts at ~47% of height) */}
-                              <div className="shirt-text-in" style={{ position:'absolute', left:'22%', right:'22%', top:'70%', transform:'translateY(-50%)', textAlign:'center', zIndex:10, pointerEvents:'none' }}>
-                                <div style={{ fontSize:'10px', fontWeight:'700', color:C, textTransform:'uppercase', letterSpacing:'0.09em', marginBottom:'6px' }}>
-                                  {activeStat.icon} {activeStat.label}
-                                </div>
-                                <div style={{ fontSize:'10px', color:t.textMuted, lineHeight:'1.6' }}>
-                                  {activeStat.explain}
-                                </div>
-                              </div>
-
-                            </div>
-                          </div>
-                        )
-                      })()}
-                    </>
-                  )
-                })()}
-
-                {/* Feature pills — individually animated */}
-                <div style={{ display:'flex', flexWrap:'wrap', gap:'8px', justifyContent:'center', marginBottom:'30px' }}>
-                  {[
-                    { icon:'🌤️', text:'Live weather-aware lists' },
-                    { icon:'🧠', text:'AI packing assistant' },
-                    { icon:'⚖️', text:'Weight & bag tracking' },
-                    { icon:'📍', text:`${DESTINATIONS.length} global destinations` },
-                    { icon:'🌙', text:'Dark mode included' },
-                  ].map((f, i) => (
-                    <div key={f.text} className={`hero-pill-${i}`} style={{ display:'flex', alignItems:'center', gap:'6px', background:t.surface, border:`1px solid ${t.border}`, borderRadius:'999px', padding:'7px 16px', fontSize:'12px', color:t.textMuted, fontWeight:'500', transition:'border-color 200ms, color 200ms' }}>
-                      <span>{f.icon}</span><span>{f.text}</span>
-                    </div>
-                  ))}
-                </div>
-
-                {/* Divider */}
-                <div className="hero-fade-5" style={{ display:'flex', alignItems:'center', gap:'12px', marginBottom:'22px' }}>
-                  <div style={{ flex:1, height:'1px', background:`linear-gradient(to right, transparent, ${t.border})` }} />
-                  <span style={{ fontSize:'11px', fontWeight:'600', color:t.textDim, textTransform:'uppercase', letterSpacing:'0.12em', whiteSpace:'nowrap' }}>Plan your trip</span>
-                  <div style={{ flex:1, height:'1px', background:`linear-gradient(to left, transparent, ${t.border})` }} />
-                </div>
-
               </div>
             )}
 
@@ -5462,7 +5244,7 @@ export default function PackPerfect() {
       </div>
 
       {/* BANNER AD */}
-      {(
+      {adsEnabled && (
         <div style={{ borderTop:`1px solid ${t.border}`, padding:'12px 20px', display:'flex', alignItems:'center', justifyContent:'center' }}>
           <div style={{ width:'100%', maxWidth:'860px', height:'72px', background: dark ? '#0a1523' : '#f0f3f8', border:`1px dashed ${t.border}`, borderRadius:'8px', display:'flex', alignItems:'center', justifyContent:'center', gap:'10px' }}>
             <span style={{ fontSize:'10px', fontWeight:'700', color:t.textDim, textTransform:'uppercase', letterSpacing:'0.15em' }}>Advertisement</span>
