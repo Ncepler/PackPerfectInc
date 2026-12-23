@@ -1682,6 +1682,7 @@ export default function PackPerfect() {
   const [selectedDayIdx, setSelectedDayIdx] = useState(null)
   const [premiumSelectedDay, setPremiumSelectedDay] = useState(null) // { legIdx, dayIdx }
   const [showFullscreenAd, setShowFullscreenAd] = useState(false)
+  const adsEnabled = false // ads are built but switched off; flip to re-enable once a real ad is sold
   const [weatherAdjustedList, setWeatherAdjustedList] = useState(false)
   const [premiumMode, setPremiumMode] = useState(false)
   const [customItemWeight, setCustomItemWeight] = useState('0.5')
@@ -1707,7 +1708,7 @@ export default function PackPerfect() {
   const [useFallbackChat, setUseFallbackChat] = useState(false)
   const premiumChatEndRef = useRef(null)
   const [heroVisible, setHeroVisible] = useState(false)
-  const [statCounts, setStatCounts] = useState({ trips: 0, destinations: 0, items: 0, time: 0 })
+  const statCounts = { trips: Math.round(DESTINATIONS.length * 8 * 28 / 100) * 100, destinations: Math.floor(DESTINATIONS.length / 10) * 10 }
   const [activeStatIdx, setActiveStatIdx] = useState(null)
   const [prevStatIdx, setPrevStatIdx] = useState(null)
   const [closingStatIdx, setClosingStatIdx] = useState(null)
@@ -1797,28 +1798,6 @@ export default function PackPerfect() {
     const timer = setTimeout(() => setHeroVisible(true), 80)
     return () => clearTimeout(timer)
   }, [])
-
-  useEffect(() => {
-    if (!heroVisible) return
-    const targets = { trips: Math.round(DESTINATIONS.length * 8 * 28 / 100) * 100, destinations: Math.floor(DESTINATIONS.length / 10) * 10, items: 47, time: 8 }
-    const duration = 3400
-    const steps = 90
-    const interval = duration / steps
-    let step = 0
-    const t = setInterval(() => {
-      step++
-      const p = Math.min(step / steps, 1)
-      const ease = 1 - Math.pow(1 - p, 3)
-      setStatCounts({
-        trips: Math.round(targets.trips * ease),
-        destinations: Math.round(targets.destinations * ease),
-        items: Math.round(targets.items * ease),
-        time: Math.round(targets.time * ease),
-      })
-      if (step >= steps) clearInterval(t)
-    }, interval)
-    return () => clearInterval(t)
-  }, [heroVisible])
 
   const kingJulienMode = /king julien.*madagascar/i.test(destination)
   const interstellarMode = /miller.{0,5}planet/i.test(destination)
@@ -2383,7 +2362,12 @@ export default function PackPerfect() {
     setListGenerated(false)
     setListLoading(true)
     setVisualAidReady(false)
-    setShowFullscreenAd(true)
+    if (adsEnabled) {
+      setShowFullscreenAd(true)
+    } else {
+      if (listTimerRef.current) clearTimeout(listTimerRef.current)
+      listTimerRef.current = setTimeout(() => { setListLoading(false); setListGenerated(true) }, 900)
+    }
     fetchWeather(dest, resolvedStart, resolvedEnd)
     setTimeout(() => {
       setVisualAidReady(true)
@@ -2568,28 +2552,30 @@ export default function PackPerfect() {
 
   // Theme
   const t = {
-    bg: dark ? '#080f1c' : '#f4f6f9',
-    surface: dark ? '#0d1625' : '#ffffff',
-    border: dark ? '#1a2d4a' : '#dde2ea',
-    borderStrong: dark ? '#1e4080' : '#b0bfd4',
-    text: dark ? '#e8edf5' : '#0f1929',
-    textMuted: dark ? '#5a7aaa' : '#6b7fa0',
-    textDim: dark ? '#2d4a6e' : '#9aacc4',
-    accent: '#2563eb',
-    accentDim: dark ? 'rgba(37,99,235,0.12)' : 'rgba(37,99,235,0.08)',
-    inputBg: dark ? '#060c17' : '#f0f3f8',
-    headerBg: dark ? '#060c17' : '#ffffff',
+    bg: dark ? '#0a1416' : '#f7f5ef',
+    surface: dark ? '#0f1d20' : '#ffffff',
+    border: dark ? '#1d3337' : '#e3ded2',
+    borderStrong: dark ? '#2c4c50' : '#c9c0a8',
+    text: dark ? '#eef3f0' : '#10222a',
+    textMuted: dark ? '#7fa39d' : '#5c6b74',
+    textDim: dark ? '#3d5a57' : '#9aa7ac',
+    accent: dark ? '#2dd4bf' : '#0f766e',
+    accentDim: dark ? 'rgba(45,212,191,0.14)' : 'rgba(15,118,110,0.08)',
+    cta: dark ? '#f3883e' : '#d9661e',
+    ctaDim: dark ? 'rgba(243,136,62,0.16)' : 'rgba(217,102,30,0.1)',
+    inputBg: dark ? '#081315' : '#f1efe6',
+    headerBg: dark ? '#071012' : '#ffffff',
     pill: (active) => ({
-      background: active ? '#2563eb' : 'transparent',
-      color: active ? '#ffffff' : (dark ? '#5a7aaa' : '#6b7fa0'),
-      border: `1px solid ${active ? '#2563eb' : (dark ? '#1a2d4a' : '#dde2ea')}`,
+      background: active ? (dark ? '#2dd4bf' : '#0f766e') : 'transparent',
+      color: active ? '#ffffff' : (dark ? '#7fa39d' : '#5c6b74'),
+      border: `1px solid ${active ? (dark ? '#2dd4bf' : '#0f766e') : (dark ? '#1d3337' : '#e3ded2')}`,
     }),
   }
 
   const card = { background: t.surface, border: `1px solid ${t.border}`, borderRadius:'12px', padding:'22px', marginBottom:'12px' }
   const inputStyle = { width:'100%', padding:'10px 13px', background:t.inputBg, border:`1px solid ${t.border}`, borderRadius:'8px', fontSize:'14px', color:t.text, outline:'none' }
   const labelStyle = { display:'block', fontSize:'11px', fontWeight:'600', color:t.textMuted, marginBottom:'6px', textTransform:'uppercase', letterSpacing:'0.08em' }
-  const btnPrimary = { background:t.accent, color:'#fff', border:'none', borderRadius:'8px', padding:'11px 20px', fontSize:'14px', fontWeight:'500', cursor:'pointer', width:'100%' }
+  const btnPrimary = { background:t.cta, color:'#fff', border:'none', borderRadius:'8px', padding:'11px 20px', fontSize:'14px', fontWeight:'500', cursor:'pointer', width:'100%' }
 
   const availableTripTypes = ['Leisure','Business','Beach','Adventure','Family','Backpacking','Skiing','Sports Tournament']
   const visImage = getVisualImage(climate, tripType)
@@ -2600,15 +2586,15 @@ export default function PackPerfect() {
     ::-webkit-scrollbar { width:4px } ::-webkit-scrollbar-thumb { background:${t.border}; border-radius:4px }
     input,select,button,textarea { font-family:'Sora',sans-serif }
     input[type=date]::-webkit-calendar-picker-indicator { filter:${dark?'invert(0.4)':'invert(0.6)'} }
-    input[type=checkbox] { accent-color:#2563eb }
-    .dest-sug:hover { background:${dark?'#0d1e35':'#eef2f8'} !important }
+    input[type=checkbox] { accent-color:${t.accent} }
+    .dest-sug:hover { background:${dark?'#122a2a':'#eef4f2'} !important }
     .item-row { transition:background 120ms ease; }
-    .item-row:hover { background:${dark?'#0a1523':'#f0f4fa'} !important }
+    .item-row:hover { background:${dark?'#0d2224':'#f1f6f3'} !important }
     .tab-btn { transition:color 150ms ease, background 150ms ease, transform 150ms ease !important }
     .tab-btn:hover { color:${t.text} !important; transform:translateY(-1px) }
     .tab-btn:active { transform:translateY(0) scale(0.97) }
     .btn-primary { transition:transform 150ms ease, box-shadow 150ms ease, filter 150ms ease !important }
-    .btn-primary:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(37,99,235,0.32); filter:brightness(1.08) }
+    .btn-primary:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(217,102,30,0.3); filter:brightness(1.08) }
     .btn-primary:active { transform:translateY(0) scale(0.97); filter:brightness(0.96) }
     .btn-pill { transition:transform 120ms ease, background 120ms ease, box-shadow 120ms ease !important }
     .btn-pill:hover { transform:scale(1.05); box-shadow:0 2px 8px rgba(0,0,0,0.1) }
@@ -2630,7 +2616,7 @@ export default function PackPerfect() {
     @keyframes floatOrb2 { 0%,100%{transform:translate(0,0) scale(1)} 33%{transform:translate(-14px,10px) scale(0.95)} 66%{transform:translate(10px,-12px) scale(1.04)} }
     @keyframes statPop { 0%{opacity:0;transform:translateY(18px) scale(0.92)} 70%{transform:translateY(-3px) scale(1.03)} 100%{opacity:1;transform:translateY(0) scale(1)} }
     @keyframes pillSlide { from{opacity:0;transform:translateX(-10px)} to{opacity:1;transform:translateX(0)} }
-    @keyframes badgePulse { 0%,100%{box-shadow:0 0 0 0 rgba(37,99,235,0.35)} 50%{box-shadow:0 0 0 6px rgba(37,99,235,0)} }
+    @keyframes badgePulse { 0%,100%{box-shadow:0 0 0 0 rgba(15,118,110,0.35)} 50%{box-shadow:0 0 0 6px rgba(15,118,110,0)} }
     @keyframes shirtCenterRise {
       0%   { transform:translateY(-155px) scaleY(0.04) scaleX(0.25); opacity:0; }
       18%  { opacity:1; transform:translateY(-90px) scaleY(0.22) scaleX(0.55); }
@@ -2822,8 +2808,9 @@ export default function PackPerfect() {
     @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition-duration:0.01ms !important; animation-duration:0.01ms !important } }
     @media (max-width:640px) {
       .pp-header { flex-wrap:wrap; height:auto !important; padding:10px 14px !important; gap:6px; }
-      .pp-tabs { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:2px; justify-content:flex-start !important; }
+      .pp-tabs { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:2px; justify-content:flex-start !important; -webkit-mask-image:linear-gradient(to right, black calc(100% - 22px), transparent); mask-image:linear-gradient(to right, black calc(100% - 22px), transparent); }
       .pp-tabs::-webkit-scrollbar { display:none; }
+      .pp-tabs .tab-btn { padding:6px 10px !important; font-size:12.5px !important; }
       .pp-main { padding:14px 12px !important; }
       .pp-grid-2 { grid-template-columns:1fr !important; }
       .pp-tips-grid { grid-template-columns:1fr !important; }
@@ -3714,8 +3701,8 @@ export default function PackPerfect() {
 
       </>)}
 
-      {/* FULLSCREEN AD */}
-      {showFullscreenAd && (
+      {/* FULLSCREEN AD (off by default — see adsEnabled) */}
+      {adsEnabled && showFullscreenAd && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.7)', zIndex:999, display:'flex', alignItems:'center', justifyContent:'center', padding:'20px' }}>
           <div style={{ position:'relative', background: dark ? '#0d1625' : '#ffffff', border:`2px solid ${t.border}`, borderRadius:'16px', width:'100%', maxWidth:'560px', aspectRatio:'16/9', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:'10px' }}>
             <button onClick={() => { setShowFullscreenAd(false); if (listTimerRef.current) clearTimeout(listTimerRef.current); listTimerRef.current = setTimeout(() => { setListLoading(false); setListGenerated(true) }, 3000) }} style={{ position:'absolute', top:'12px', right:'12px', background: dark ? '#1a2d4a' : '#e5e7eb', border:'none', borderRadius:'50%', width:'32px', height:'32px', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'16px', color:t.text, lineHeight:1 }}>✕</button>
@@ -3936,17 +3923,17 @@ export default function PackPerfect() {
                 {/* Main headline + floating orbs */}
                 <div className="hero-fade-1" style={{ textAlign:'center', padding:'44px 16px 30px', position:'relative', overflow:'hidden' }}>
                   {/* Background orbs */}
-                  <div className="hero-orb-1" style={{ position:'absolute', top:'-20px', left:'8%', width:'180px', height:'180px', borderRadius:'50%', background: dark ? 'radial-gradient(circle, rgba(37,99,235,0.12) 0%, transparent 70%)' : 'radial-gradient(circle, rgba(37,99,235,0.09) 0%, transparent 70%)', pointerEvents:'none' }} />
-                  <div className="hero-orb-2" style={{ position:'absolute', bottom:'-30px', right:'6%', width:'220px', height:'220px', borderRadius:'50%', background: dark ? 'radial-gradient(circle, rgba(124,58,237,0.10) 0%, transparent 70%)' : 'radial-gradient(circle, rgba(124,58,237,0.07) 0%, transparent 70%)', pointerEvents:'none' }} />
+                  <div className="hero-orb-1" style={{ position:'absolute', top:'-20px', left:'8%', width:'180px', height:'180px', borderRadius:'50%', background: dark ? 'radial-gradient(circle, rgba(45,212,191,0.14) 0%, transparent 70%)' : 'radial-gradient(circle, rgba(15,118,110,0.10) 0%, transparent 70%)', pointerEvents:'none' }} />
+                  <div className="hero-orb-2" style={{ position:'absolute', bottom:'-30px', right:'6%', width:'220px', height:'220px', borderRadius:'50%', background: dark ? 'radial-gradient(circle, rgba(243,136,62,0.10) 0%, transparent 70%)' : 'radial-gradient(circle, rgba(217,102,30,0.07) 0%, transparent 70%)', pointerEvents:'none' }} />
 
-                  <div className="hero-badge" style={{ display:'inline-flex', alignItems:'center', gap:'8px', background:t.accentDim, border:`1px solid ${dark ? 'rgba(37,99,235,0.3)' : 'rgba(37,99,235,0.2)'}`, borderRadius:'999px', padding:'5px 18px', marginBottom:'22px' }}>
-                    <span className="hero-dot" style={{ width:'7px', height:'7px', borderRadius:'50%', background:'#2563eb', display:'inline-block' }} />
+                  <div className="hero-badge" style={{ display:'inline-flex', alignItems:'center', gap:'8px', background:t.accentDim, border:`1px solid ${dark ? 'rgba(45,212,191,0.3)' : 'rgba(15,118,110,0.2)'}`, borderRadius:'999px', padding:'5px 18px', marginBottom:'22px' }}>
+                    <span className="hero-dot" style={{ width:'7px', height:'7px', borderRadius:'50%', background:t.accent, display:'inline-block' }} />
                     <span style={{ fontSize:'12px', fontWeight:'600', color:t.accent, letterSpacing:'0.07em', textTransform:'uppercase' }}>Smart Packing, Every Trip</span>
                   </div>
 
                   <h1 style={{ fontSize:'clamp(26px, 5.5vw, 44px)', fontWeight:'600', color:t.text, lineHeight:'1.15', letterSpacing:'-0.025em', marginBottom:'16px' }}>
                     Never forget what matters.<br />
-                    <span style={{ background:'linear-gradient(135deg, #2563eb 0%, #1d4ed8 45%, #3b82f6 100%)', backgroundSize:'200% auto', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent', backgroundClip:'text', animation:'gradientShift 3.5s ease infinite' }}>Pack smarter, travel easier.</span>
+                    <span style={{ color:t.accent }}>Pack smarter, travel easier.</span>
                   </h1>
                   <p className="hero-fade-2" style={{ fontSize:'15px', color:t.textMuted, maxWidth:'500px', margin:'0 auto', lineHeight:'1.7' }}>
                     PackPerfect builds personalized packing lists based on your destination, trip type, and real-time weather — so you land prepared, not overpacked.
@@ -3956,14 +3943,10 @@ export default function PackPerfect() {
                 {/* Stats row */}
                 {(() => {
                   const STAT_INFO = [
-                    { value: statCounts.trips.toLocaleString(), suffix:'+', label:'Trips to Pack',  icon:'✈️', color:'#2563eb', cls:'suitcase-card-0',
+                    { value: statCounts.trips.toLocaleString(), suffix:'+', label:'Trips to Pack',  icon:'✈️', color:t.accent, cls:'suitcase-card-0',
                       explain:`${DESTINATIONS.length} destinations × 8 trip types × 28 possible durations — the total number of unique packing plans PackPerfect can generate for you.` },
-                    { value: statCounts.destinations,           suffix:'+', label:'Destinations',   icon:'🌍', color:'#2563eb', cls:'suitcase-card-1',
+                    { value: statCounts.destinations,           suffix:'+', label:'Destinations',   icon:'🌍', color:t.cta, cls:'suitcase-card-1',
                       explain:`PackPerfect covers ${DESTINATIONS.length} cities and regions worldwide, spanning every climate zone — from tropical beaches to arctic cities.` },
-                    { value: statCounts.items,                  suffix:' avg', label:'Items per List', icon:'🎒', color:'#0891b2', cls:'suitcase-card-2',
-                      explain:`The average item count across all trip types and lengths. A 3-day beach trip generates around 28 items; a 2-week adventure can reach 60+. We cap quantities so you're never overpacking.` },
-                    { value: statCounts.time,                   suffix:'x',  label:'Faster to Pack', icon:'⚡', color:'#059669', cls:'suitcase-card-3',
-                      explain:`From our user surveys, packing from scratch took most people around an hour of planning and second-guessing. With a PackPerfect list in hand, users reported being fully packed in under 10 minutes.` },
                   ]
                   const activeStat = activeStatIdx !== null ? STAT_INFO[activeStatIdx] : null
 
@@ -3995,7 +3978,7 @@ export default function PackPerfect() {
                       {/* ── Grid + drop zone wrapper (relative for person overlay) ── */}
                       <div style={{ position:'relative' }}>
                       {/* ── Main grid — active slot becomes invisible ghost ── */}
-                      <div className="hero-stats" style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'12px', marginBottom:'0' }}>
+                      <div className="hero-stats" style={{ display:'grid', gridTemplateColumns:'repeat(2, 1fr)', gap:'14px', marginBottom:'0', maxWidth:'360px', margin:'0 auto' }}>
                         {STAT_INFO.map((stat, idx) => {
                           const isActive = activeStatIdx === idx || closingStatIdx === idx
                           const dimmed = activeStatIdx !== null && activeStatIdx !== idx && closingStatIdx !== idx
@@ -4011,7 +3994,7 @@ export default function PackPerfect() {
 
                       {/* ── Drop zone — sliding cards below the grid ── */}
                       {(prevStatIdx !== null || activeStatIdx !== null || closingStatIdx !== null) && (
-                        <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'12px', marginTop:'10px' }}>
+                        <div style={{ display:'grid', gridTemplateColumns:'repeat(2, 1fr)', gap:'14px', marginTop:'10px', maxWidth:'360px', margin:'10px auto 0' }}>
                           {STAT_INFO.map((stat, idx) => {
                             const isDropping = idx === activeStatIdx
                             const isRising  = idx === closingStatIdx || (idx === prevStatIdx && prevStatIdx !== activeStatIdx)
@@ -5461,8 +5444,8 @@ export default function PackPerfect() {
         )}
       </div>
 
-      {/* BANNER AD */}
-      {(
+      {/* BANNER AD (off by default — see adsEnabled) */}
+      {adsEnabled && (
         <div style={{ borderTop:`1px solid ${t.border}`, padding:'12px 20px', display:'flex', alignItems:'center', justifyContent:'center' }}>
           <div style={{ width:'100%', maxWidth:'860px', height:'72px', background: dark ? '#0a1523' : '#f0f3f8', border:`1px dashed ${t.border}`, borderRadius:'8px', display:'flex', alignItems:'center', justifyContent:'center', gap:'10px' }}>
             <span style={{ fontSize:'10px', fontWeight:'700', color:t.textDim, textTransform:'uppercase', letterSpacing:'0.15em' }}>Advertisement</span>
